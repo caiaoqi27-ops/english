@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单词练习｜三年级+五年级</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+.option { transition: all 0.2s; }
+.option:hover { background-color: #e0f2fe; }
+.right { background-color: #bbf7d0 !important; }
+.error { background-color: #fecdd3 !important; }
+.tab-active { background-color: #2563eb; color: white; }
+.tab-normal { background-color: #e5e7eb; color: #333; }
+.card{max-width:640px;margin:0 auto}
+</style>
+</head>
+<body class="bg-sky-50 min-h-screen p-4">
+<div class="card bg-white rounded-2xl shadow-lg p-6">
+<h1 class="text-xl font-bold text-center text-sky-700 mb-4">单词闯关练习</h1>
+
+<!-- 年级选择 -->
+<div id="gradeWrap" class="mb-6">
+    <h3 class="text-center font-medium mb-3">选择年级</h3>
+    <div class="flex justify-center gap-4">
+        <button onclick="selectGrade('3')" class="tabBtn tab-normal px-4 py-2 rounded">三年级</button>
+        <button onclick="selectGrade('5')" class="tabBtn tab-normal px-4 py-2 rounded">五年级</button>
+    </div>
+</div>
+
+<!-- 单元选择 -->
+<div id="unitSelectWrap" class="hidden mb-6">
+    <h3 class="text-center font-medium mb-3">请选择单元</h3>
+    <div id="unitBtnWrap" class="grid grid-cols-4 gap-2"></div>
+    <div class="text-center mt-3">
+        <button onclick="backToGrade()" class="text-blue-500 text-sm">← 返回年级选择</button>
+    </div>
+</div>
+
+<!-- 题型选择 -->
+<div id="typeSelectWrap" class="hidden mb-6">
+    <h3 class="text-center font-medium mb-3">选择练习类型</h3>
+    <div class="flex justify-center gap-4">
+        <button onclick="selectType('en2cn')" class="tabBtn tab-normal px-4 py-2 rounded">英文选中文</button>
+        <button onclick="selectType('cn2en')" class="tabBtn tab-normal px-4 py-2 rounded">中文选英文</button>
+    </div>
+    <div class="text-center mt-3">
+        <button onclick="backToUnit()" class="text-blue-500 text-sm">← 返回单元选择</button>
+    </div>
+</div>
+
+<!-- 答题区域 -->
+<div id="quizWrap" class="hidden">
+    <!-- 顶部工具 -->
+    <div class="flex justify-center gap-2 mb-4 flex-wrap">
+        <button class="px-3 py-2 bg-gray-400 text-white rounded-lg text-sm" onclick="resetSet()">重置本组</button>
+        <button class="px-3 py-2 bg-green-500 text-white rounded-lg text-sm" onclick="shuffleSet()">重新打乱</button>
+        <button class="px-3 py-2 bg-orange-500 text-white rounded-lg text-sm" onclick="redoUnitWrong()">本单元错题重做</button>
+        <button class="px-3 py-2 bg-amber-500 text-white rounded-lg text-sm" onclick="openWrongBook()">📕 全部错题本</button>
+    </div>
+    <div class="text-center mb-4">
+        <span id="currentTitle" class="font-medium"></span>
+    </div>
+    <div id="qBox" class="border rounded-xl p-6 text-center mb-4">
+        <div class="text-2xl font-bold mb-4" id="qText"></div>
+        <div class="grid grid-cols-2 gap-3" id="optWrap"></div>
+    </div>
+    <!-- 底部 上一题、进度、下一题 -->
+    <div class="flex items-center justify-center gap-4 mb-3">
+        <button onclick="prevQ()" class="px-4 py-2 bg-gray-500 text-white rounded-lg">上一题</button>
+        <span class="px-3" id="qIndex">0/0</span>
+        <button onclick="nextQ()" class="px-4 py-2 bg-blue-500 text-white rounded-lg">下一题</button>
+    </div>
+    <div class="text-center">
+        <button onclick="backToType()" class="text-blue-500 text-sm">← 返回题型选择</button>
+    </div>
+</div>
+
+<!-- 错题本弹窗 -->
+<div id="wrongModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-lg max-h-[80vh] overflow-auto p-5">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold">全部错题本</h2>
+            <button onclick="closeWrongBook()" class="text-xl">✕</button>
+        </div>
+        <div class="flex gap-2 mb-3">
+            <button onclick="redoAllWrong()" class="px-3 py-2 bg-blue-500 text-white rounded text-sm">全部错题重做</button>
+            <button onclick="clearWrong()" class="px-3 py-2 bg-red-400 text-white rounded text-sm">清空全部</button>
+        </div>
+        <div id="wrongListWrap"></div>
+    </div>
+</div>
+</div>
+
+<script>
+// 单词库，修正三年级 Unit3 / Unit5 / Unit6
+const wordBank = {
+"3": {
+u1: [
+{en:"happy",cn:"开心的"},
+{en:"sad",cn:"伤心的"},
+{en:"angry",cn:"生气的"},
+{en:"tired",cn:"疲倦的"},
+{en:"boy",cn:"男孩"},
+{en:"girl",cn:"女孩"},
+{en:"I",cn:"我"},
+{en:"am",cn:"是"},
+{en:"cold",cn:"冷的"},
+{en:"OK",cn:"对；好；行"},
+{en:"find",cn:"找到"},
+{en:"pencil",cn:"铅笔"},
+{en:"too",cn:"也；太"},
+{en:"well",cn:"好；就这样；好啦"},
+{en:"now",cn:"现在"},
+{en:"look at the blackboard",cn:"看黑板"},
+{en:"Good morning.",cn:"上午好。"},
+{en:"How are you?",cn:"你好吗？"},
+{en:"Not so good.",cn:"不太好。"},
+{en:"Let's close the window.",cn:"我们把窗户关上吧。"},
+{en:"Fine, thank you.",cn:"很好，谢谢。"},
+{en:"brother",cn:"哥哥；弟弟"},
+{en:"me",cn:"我"},
+{en:"family",cn:"家庭"},
+{en:"my",cn:"我的"},
+{en:"name",cn:"名字"},
+{en:"is",cn:"是"},
+{en:"this",cn:"这；这个"},
+{en:"and",cn:"和"},
+{en:"she",cn:"她"},
+{en:"he",cn:"他"},
+{en:"who",cn:"谁"},
+{en:"twin",cn:"双胞胎之一"},
+{en:"big",cn:"大的"},
+{en:"family tree",cn:"家庭树"},
+{en:"Hi.",cn:"嗨，你好。"}
+],
+u2: [
+{en:"grandfather (grandpa)",cn:"（外）祖父；爷爷；外公"},
+{en:"grandmother (grandma)",cn:"（外）祖母；奶奶；外婆"},
+{en:"father",cn:"爸爸"},
+{en:"mother",cn:"妈妈"},
+{en:"sister",cn:"姐姐；妹妹"}
+],
+u3: [
+{en:"head",cn:"头"},
+{en:"eye",cn:"眼睛"},
+{en:"ear",cn:"耳朵"},
+{en:"mouth",cn:"嘴"},
+{en:"hair",cn:"头发"},
+{en:"nose",cn:"鼻子"},
+{en:"face",cn:"脸"},
+{en:"a (an)",cn:"一；一个"},
+{en:"haircut",cn:"理发；发型"},
+{en:"your",cn:"你的；你们的"},
+{en:"long",cn:"长的"},
+{en:"but",cn:"但是"},
+{en:"like",cn:"喜欢"},
+{en:"see",cn:"看见"},
+{en:"sit",cn:"坐"},
+{en:"on",cn:"在……上"},
+{en:"chair",cn:"椅子"},
+{en:"please",cn:"请"},
+{en:"you",cn:"你；你们"},
+{en:"have",cn:"有"},
+{en:"short",cn:"短的；个子矮的"},
+{en:"mum",cn:"妈妈"},
+{en:"You look great!",cn:"你看起来很棒！"}
+],
+u4: [
+{en:"skip",cn:"跳绳"},
+{en:"run",cn:"跑"},
+{en:"fly a kite",cn:"放风筝"},
+{en:"skateboard",cn:"滑滑板"},
+{en:"ride a bike",cn:"骑自行车"},
+{en:"child",cn:"孩子"},
+{en:"in",cn:"在……里面"},
+{en:"the",cn:"（表示特指）"},
+{en:"park",cn:"公园"},
+{en:"are",cn:"是"},
+{en:"can",cn:"能够"},
+{en:"fun",cn:"有趣的；乐趣"},
+{en:"fast",cn:"快的；快速"},
+{en:"help",cn:"帮助"},
+{en:"together",cn:"一起"},
+{en:"get",cn:"去取；得到；获得"},
+{en:"bring",cn:"带来"},
+{en:"jump",cn:"跳"},
+{en:"Hello.",cn:"喂，你好。"}
+],
+u5: [
+{en:"milk",cn:"牛奶"},
+{en:"juice",cn:"果汁"},
+{en:"tomato",cn:"西红柿"},
+{en:"carrot",cn:"胡萝卜"},
+{en:"apple",cn:"苹果"},
+{en:"banana",cn:"香蕉"},
+{en:"grape",cn:"葡萄"},
+{en:"meat",cn:"肉"},
+{en:"fish",cn:"鱼；鱼肉"},
+{en:"funny",cn:"有趣的"},
+{en:"food",cn:"食物"},
+{en:"what",cn:"什么"},
+{en:"some",cn:"一些"},
+{en:"fruit",cn:"水果"},
+{en:"vegetable",cn:"蔬菜"},
+{en:"cut",cn:"切"},
+{en:"we",cn:"我们"},
+{en:"no",cn:"不；不是"},
+{en:"for",cn:"（表示对象、用途等）给；对"},
+{en:"yes",cn:"是的"},
+{en:"chicken",cn:"鸡肉"},
+{en:"soup",cn:"汤"}
+],
+u6: [
+{en:"squirrel",cn:"松鼠"},
+{en:"rabbit",cn:"兔子"},
+{en:"cat",cn:"猫"},
+{en:"mouse",cn:"老鼠"},
+{en:"dog",cn:"狗"},
+{en:"frog",cn:"青蛙"},
+{en:"day",cn:"白天；一天"},
+{en:"it",cn:"它"},
+{en:"nice",cn:"美好的"},
+{en:"has",cn:"有（have的第三人称单数）"},
+{en:"small",cn:"小的"},
+{en:"cute",cn:"可爱的"},
+{en:"that",cn:"那；那个"},
+{en:"they",cn:"他们；她们；它们"},
+{en:"tail",cn:"尾巴"},
+{en:"two",cn:"二；二个（人或物）"},
+{en:"animal",cn:"动物"},
+{en:"eat",cn:"吃"},
+{en:"bad",cn:"坏的"},
+{en:"bug",cn:"虫子"}
+],
+u7: [
+{en:"sunny",cn:"晴朗的"},
+{en:"sun",cn:"太阳"},
+{en:"windy",cn:"刮风的"},
+{en:"wind",cn:"风"},
+{en:"rainy",cn:"下雨的"},
+{en:"rain",cn:"雨；下雨"},
+{en:"cloudy",cn:"多云的"},
+{en:"cloud",cn:"云"},
+{en:"different",cn:"不同的"},
+{en:"weather",cn:"天气"},
+{en:"how",cn:"怎样；如何"},
+{en:"today",cn:"今天"},
+{en:"hat",cn:"帽子"},
+{en:"plant",cn:"植物"},
+{en:"hot",cn:"热的"},
+{en:"very",cn:"非常"},
+{en:"go to the park",cn:"去公园"},
+{en:"Hooray!",cn:"好极了！"},
+{en:"Oh, dear!",cn:"哦，天哪！"}
+],
+u8: [
+{en:"cake",cn:"蛋糕"},
+{en:"candle",cn:"蜡烛"},
+{en:"gift",cn:"礼物"},
+{en:"toy plane",cn:"玩具飞机"},
+{en:"doll",cn:"玩具娃娃"},
+{en:"card",cn:"卡片"},
+{en:"noodles",cn:"面条"},
+{en:"come",cn:"来"},
+{en:"love",cn:"爱"},
+{en:"dad",cn:"爸爸"},
+{en:"afternoon",cn:"下午"},
+{en:"share",cn:"分享"},
+{en:"his",cn:"他的"},
+{en:"evening",cn:"傍晚；晚上"},
+{en:"ten years old",cn:"十岁"},
+{en:"go out",cn:"出去"},
+{en:"Happy birthday!",cn:"生日快乐！"},
+{en:"What a lovely picture!",cn:"多么可爱的一幅画啊！"}
+]
+},
+"5": {
+u1: [
+{en:"go jogging",cn:"去慢跑"},
+{en:"go fishing",cn:"去钓鱼"},
+{en:"do chores",cn:"做家务"},
+{en:"watch TV",cn:"看电视"},
+{en:"play with friends",cn:"和朋友一起玩"},
+{en:"have a picnic",cn:"野餐"},
+{en:"busy",cn:"忙碌的"},
+{en:"weekend",cn:"周末"},
+{en:"plan",cn:"计划"},
+{en:"early",cn:"早的"},
+{en:"catch",cn:"抓住"},
+{en:"any",cn:"任何"},
+{en:"robot",cn:"机器人"},
+{en:"sock",cn:"袜子"},
+{en:"sweep",cn:"打扫；清扫"},
+{en:"warm up",cn:"热身"},
+{en:"more ... than",cn:"超过；比……更……"}
+],
+u2: [
+{en:"do exercise",cn:"做运动"},
+{en:"eat healthy food",cn:"吃健康的食物"},
+{en:"drink a lot of water",cn:"多喝水"},
+{en:"get enough sleep",cn:"保证充足的睡眠"},
+{en:"strong",cn:"强壮的"},
+{en:"poster",cn:"海报"},
+{en:"about",cn:"关于"},
+{en:"habit",cn:"习惯"},
+{en:"junk food",cn:"垃圾食品"},
+{en:"must",cn:"必须"},
+{en:"less",cn:"更少的"},
+{en:"hard",cn:"难的"},
+{en:"try",cn:"尝试"},
+{en:"lie",cn:"躺"},
+{en:"stay",cn:"保持；待；暂住"},
+{en:"ill",cn:"生病的"},
+{en:"a glass of",cn:"一杯"}
+],
+u3: [
+{en:"north",cn:"北方"},
+{en:"south",cn:"南方"},
+{en:"east",cn:"东方"},
+{en:"west",cn:"西方"},
+{en:"capital",cn:"首都"},
+{en:"museum",cn:"博物馆"},
+{en:"palace",cn:"王宫；宫殿"},
+{en:"tourist",cn:"游客"},
+{en:"visit",cn:"参观；拜访"},
+{en:"northwest",cn:"西北"},
+{en:"across",cn:"穿过"},
+{en:"fish and chips",cn:"炸鱼薯条"},
+{en:"popular",cn:"流行的；受欢迎的"},
+{en:"wine",cn:"葡萄酒"},
+{en:"on foot",cn:"步行"}
+],
+u4: [
+{en:"mountain",cn:"山"},
+{en:"cave",cn:"洞穴"},
+{en:"waterfall",cn:"瀑布"},
+{en:"hotel",cn:"酒店"},
+{en:"holiday",cn:"假期"},
+{en:"will",cn:"将；将要"},
+{en:"soon",cn:"很快；马上"},
+{en:"shall",cn:"（表示将来的可能性）将"},
+{en:"high-speed train",cn:"高铁"},
+{en:"explore",cn:"探索"},
+{en:"pagoda",cn:"塔"},
+{en:"cave house",cn:"窑洞"},
+{en:"famous",cn:"著名的"},
+{en:"deep-fried cake",cn:"油炸糕"},
+{en:"wonderful",cn:"令人惊奇的；令人赞叹的"},
+{en:"view",cn:"景色；风景"},
+{en:"It sounds great.",cn:"听起来很棒。"},
+{en:"I can't wait to go!",cn:"我等不及要去了！"},
+{en:"Me too.",cn:"我也是。"}
+],
+u5: [
+{en:"get sunlight",cn:"获取阳光"},
+{en:"get food and water",cn:"获取食物和水"},
+{en:"grow",cn:"生长"},
+{en:"change",cn:"变化"},
+{en:"move",cn:"移动"},
+{en:"living",cn:"有生命的"},
+{en:"non-living",cn:"无生命的"},
+{en:"thing",cn:"东西"},
+{en:"air",cn:"空气"},
+{en:"by themselves",cn:"独自地；无需外力地"},
+{en:"important",cn:"重要的"},
+{en:"by itself",cn:"独自地；无需外力地"},
+{en:"look around",cn:"环顾"}
+],
+u6: [
+{en:"smoke",cn:"烟"},
+{en:"dirty",cn:"脏的"},
+{en:"rubbish",cn:"垃圾"},
+{en:"recycle",cn:"回收利用"},
+{en:"reduce",cn:"减少"},
+{en:"natural resources",cn:"自然资源"},
+{en:"call",cn:"把……叫作"},
+{en:"wood",cn:"木材"},
+{en:"land",cn:"土地"},
+{en:"why",cn:"为什么"},
+{en:"clean",cn:"干净的"},
+{en:"hurt",cn:"伤害"},
+{en:"factory",cn:"工厂"},
+{en:"near",cn:"在……附近"},
+{en:"those",cn:"那些"},
+{en:"turn off",cn:"关掉"}
+],
+u7: [
+{en:"aunt",cn:"阿姨；姑母；姨母；伯母；舅母；婶母"},
+{en:"uncle",cn:"舅父；叔父；伯父；姑父；姨父"},
+{en:"together",cn:"一起"},
+{en:"celebrate",cn:"庆祝"},
+{en:"main",cn:"主要的"},
+{en:"eve",cn:"前夕"},
+{en:"stocking",cn:"长筒袜"},
+{en:"visit relatives",cn:"拜访亲戚；探亲"},
+{en:"eat mooncakes",cn:"吃月饼"},
+{en:"have a dragon boat race",cn:"进行龙舟比赛"},
+{en:"watch lanterns",cn:"赏花灯"},
+{en:"next month",cn:"下个月"},
+{en:"make jiaozi",cn:"包饺子"},
+{en:"watch a lion dance",cn:"观看舞狮表演"},
+{en:"have a big meal",cn:"吃大餐"},
+{en:"put up",cn:"搭建；张贴；挂起"}
+],
+u8: [
+{en:"fast",cn:"快的"},
+{en:"slow",cn:"慢的"},
+{en:"excited",cn:"兴奋的"},
+{en:"unhappy",cn:"不开心的"},
+{en:"feel",cn:"觉得；感到"},
+{en:"feeling",cn:"感情；情绪"},
+{en:"relaxed",cn:"放松的"},
+{en:"person",cn:"人"},
+{en:"imagination",cn:"想象；想象力"},
+{en:"imagine",cn:"想象"},
+{en:"all over the world",cn:"世界各地"}
+]
+}
+};
+
+// 本地存储错题
+function getWrongBook(){
+    let raw = localStorage.getItem("wordWrongBook");
+    return raw ? JSON.parse(raw) : {};
+}
+function saveWrongBook(obj){
+    localStorage.setItem("wordWrongBook", JSON.stringify(obj));
+}
+function addWrong(grade, unit, wordItem){
+    let book = getWrongBook();
+    let key = grade + "-" + unit;
+    if(!book[key]) book[key] = [];
+    let has = book[key].some(x=>x.en === wordItem.en);
+    if(!has) book[key].push(wordItem);
+    saveWrongBook(book);
+}
+function delWrong(grade, unit, en){
+    let book = getWrongBook();
+    let k = grade + "-" + unit;
+    if(!book[k]) return;
+    book[k] = book[k].filter(w=>w.en !== en);
+    saveWrongBook(book);
+}
+function clearWrong(){
+    localStorage.removeItem("wordWrongBook");
+    renderWrongList();
+}
+
+let currentGrade = "";
+let currentUnit = "";
+let selectedType = "";
+let qList = [];
+let qNow = 0;
+let answered = false;
+
+// 打乱
+function shuffle(arr){
+    let a = [...arr];
+    for(let i=a.length-1;i>0;i--){
+        let j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+}
+// 朗读
+function speak(text,rate=0.85){
+    let u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = rate;
+    speechSynthesis.speak(u);
+}
+// 生成题目列表
+function makeList(wordArray, type){
+    let list = [];
+    wordArray.forEach(w=>{
+        let pool = wordArray.filter(x=>x.en !== w.en);
+        let wrongOpts = shuffle(pool).slice(0,3);
+        let item;
+        if(type === "en2cn"){
+            let opts = shuffle([w.cn, ...wrongOpts.map(x=>x.cn)]);
+            item = {q:w.en, ans:w.cn, opts, readQ:true, ansEn:w.en, raw:w};
+        }else{
+            let opts = shuffle([w.en, ...wrongOpts.map(x=>x.en)]);
+            item = {q:w.cn, ans:w.en, opts, readQ:false, ansEn:w.en, raw:w};
+        }
+        list.push(item);
+    })
+    return shuffle(list);
+}
+// 渲染当前题
+function render(){
+    let item = qList[qNow];
+    document.getElementById("qIndex").innerText = `${qNow+1}/${qList.length}`;
+    document.getElementById("qText").innerText = item.q;
+    answered = false;
+    let html = "";
+    item.opts.forEach(opt=>{
+        html += `<label class="option border p-3 rounded-lg cursor-pointer block">
+<input type="radio" name="opt" value="${opt}" onchange="check(this)"> ${opt}
+</label>`
+    })
+    document.getElementById("optWrap").innerHTML = html;
+    if(item.readQ) speak(item.q);
+}
+// 判题，答错自动加入错题
+function check(radio){
+    if(answered) return;
+    answered = true;
+    let item = qList[qNow];
+    let val = radio.value;
+    let allOpt = document.querySelectorAll(".option");
+    allOpt.forEach(o=>o.classList.remove("right","error"));
+    let selected = radio.closest(".option");
+    if(val === item.ans){
+        selected.classList.add("right");
+    }else{
+        selected.classList.add("error");
+        addWrong(currentGrade, currentUnit, item.raw);
+        allOpt.forEach(o=>{
+            let inp = o.querySelector("input");
+            if(inp.value === item.ans) o.classList.add("right");
+        })
+    }
+}
+function prevQ(){
+    if(qNow>0) {qNow--;render();}
+}
+function nextQ(){
+    if(qNow < qList.length -1) {qNow++;render();}
+}
+function resetSet(){
+    qNow = 0; render();
+}
+function shuffleSet(){
+    qList = makeList(wordBank[currentGrade][currentUnit], selectedType);
+    qNow = 0; render();
+}
+// 本单元错题重做
+function redoUnitWrong(){
+    let book = getWrongBook();
+    let key = currentGrade + "-" + currentUnit;
+    let unitWords = book[key] || [];
+    if(unitWords.length === 0){
+        alert("本单元暂时没有错题！");
+        return;
+    }
+    closeWrongBook();
+    qList = makeList(unitWords, selectedType);
+    qNow = 0;
+    document.getElementById("currentTitle").innerText = `G${currentGrade} ${currentUnit.toUpperCase()}｜本单元错题重做`;
+    render();
+}
+
+// 页面切换
+function selectGrade(g){
+    currentGrade = g;
+    document.getElementById("gradeWrap").classList.add("hidden");
+    document.getElementById("unitSelectWrap").classList.remove("hidden");
+    let units = Object.keys(wordBank[g]);
+    let html = "";
+    units.forEach(u=>{
+        html += `<button onclick="selectUnit('${u}')" class="tabBtn tab-normal px-2 py-2 rounded text-sm">${u.toUpperCase()}</button>`
+    })
+    document.getElementById("unitBtnWrap").innerHTML = html;
+}
+function selectUnit(u){
+    currentUnit = u;
+    document.getElementById("unitSelectWrap").classList.add("hidden");
+    document.getElementById("typeSelectWrap").classList.remove("hidden");
+}
+function selectType(type){
+    selectedType = type;
+    document.getElementById("typeSelectWrap").classList.add("hidden");
+    document.getElementById("quizWrap").classList.remove("hidden");
+    document.getElementById("currentTitle").innerText = `G${currentGrade} ${currentUnit.toUpperCase()}｜${type==="en2cn"?"英文选中文":"中文选英文"}`;
+    qList = makeList(wordBank[currentGrade][currentUnit], selectedType);
+    qNow = 0;
+    render();
+}
+function backToGrade(){
+    currentGrade = "";
+    currentUnit = "";
+    selectedType = "";
+    document.getElementById("gradeWrap").classList.remove("hidden");
+    document.getElementById("unitSelectWrap").classList.add("hidden");
+    document.getElementById("typeSelectWrap").classList.add("hidden");
+    document.getElementById("quizWrap").classList.add("hidden");
+}
+function backToUnit(){
+    currentUnit = "";
+    selectedType = "";
+    document.getElementById("unitSelectWrap").classList.remove("hidden");
+    document.getElementById("typeSelectWrap").classList.add("hidden");
+    document.getElementById("quizWrap").classList.add("hidden");
+}
+function backToType(){
+    selectedType = "";
+    document.getElementById("typeSelectWrap").classList.remove("hidden");
+    document.getElementById("quizWrap").classList.add("hidden");
+}
+
+// 错题本弹窗
+function openWrongBook(){
+    renderWrongList();
+    document.getElementById("wrongModal").classList.remove("hidden");
+}
+function closeWrongBook(){
+    document.getElementById("wrongModal").classList.add("hidden");
+}
+function renderWrongList(){
+    let book = getWrongBook();
+    let wrap = document.getElementById("wrongListWrap");
+    let html = "";
+    if(Object.keys(book).length === 0){
+        html = "<p class='text-gray-500'>暂无错题</p>";
+    }else{
+        for(let groupKey in book){
+            let [g, u] = groupKey.split("-");
+            let list = book[groupKey];
+            html += `<div class="mb-4 border-b pb-2">
+                <div class="font-semibold">G${g} ${u.toUpperCase()}</div>`;
+            list.forEach(w=>{
+                html += `<div class="flex justify-between items-center py-1">
+                    <span>${w.en} — ${w.cn} <button onclick="speak('${w.en}')">🔊</button></span>
+                    <button onclick="delWrong('${g}','${u}','${w.en}')" class="text-red-500 text-sm">移除</button>
+                </div>`
+            })
+            html += "</div>";
+        }
+    }
+    wrap.innerHTML = html;
+}
+// 全部错题重做
+function redoAllWrong(){
+    let book = getWrongBook();
+    let allWords = [];
+    for(let k in book) allWords = allWords.concat(book[k]);
+    if(allWords.length === 0){ alert("没有错题！"); return; }
+    closeWrongBook();
+    selectedType = "en2cn";
+    qList = makeList(allWords, selectedType);
+    qNow = 0;
+    document.getElementById("quizWrap").classList.remove("hidden");
+    document.getElementById("currentTitle").innerText = "📕 全部错题重做｜英文选中文";
+    render();
+}
+</script>
+</body>
+</html>
